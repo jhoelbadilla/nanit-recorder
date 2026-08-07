@@ -1,4 +1,4 @@
-FROM --platform=$BUILDPLATFORM golang:1.25-bookworm AS build
+FROM golang:1.25-bookworm AS build
 ENV PATH=/usr/local/go/bin:${PATH}
 WORKDIR /app
 
@@ -10,8 +10,7 @@ COPY pkg ./pkg
 COPY scripts ./scripts
 
 ARG CI_COMMIT_SHORT_SHA
-ARG TARGETOS TARGETARCH
-RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -ldflags "-X main.GitCommit=$CI_COMMIT_SHORT_SHA" -o ./bin/nanit ./cmd/nanit/*.go
+RUN CGO_ENABLED=0 go build -ldflags "-X main.GitCommit=$CI_COMMIT_SHORT_SHA" -o ./bin/nanit ./cmd/nanit/*.go
 
 FROM debian:bookworm-slim
 
