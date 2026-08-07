@@ -4,7 +4,7 @@ Nanit Recorder is a self-hosted web application that mirrors a Nanit camera's
 local RTMP feed, records it continuously, and provides a private browser-based
 archive. It combines the original Nanit authentication and RTMP relay with a
 recording service, PostgreSQL catalog, responsive web UI, clip exports,
-favorites, and automatic retention.
+favorites, and automatic retention. This application is a fork of indiefan/home_assistant_nanit
 
 The complete deployment runs as two containers:
 
