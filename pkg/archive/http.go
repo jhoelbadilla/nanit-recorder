@@ -86,6 +86,10 @@ func (s *Service) API(w http.ResponseWriter, r *http.Request) {
 		s.ServeClip(w, r, p[1])
 		return
 	}
+	if len(p) == 3 && p[0] == "clips" && p[2] == "stream" && r.Method == "GET" {
+		s.StreamClip(w, r, p[1])
+		return
+	}
 	if len(p) == 2 && p[0] == "clips" && r.Method == "DELETE" {
 		respond(w, s.DeleteClip(ctx, p[1]), map[string]bool{"ok": true})
 		return

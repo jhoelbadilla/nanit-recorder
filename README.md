@@ -32,8 +32,9 @@ them. The RTMP output used by Home Assistant has lower latency.
 - Record continuously while the camera is online.
 - Store video segments locally under `/data/recordings`.
 - Browse recording days in reverse chronological order.
-- Play a complete day and inspect its recorded timeline.
-- Select precise start and end points using a dual-handle timeline.
+- Play a complete day using a scrubber labeled with the original time of day.
+- Enter clip mode directly in the player and select precise start and end points
+  with dual handles on the same playback bar.
 - Mark recording days as favorites so automatic retention never removes them.
 
 ### Clips
@@ -41,6 +42,7 @@ them. The RTMP output used by Home Assistant has lower latency.
 - Create a named clip from any recorded time range.
 - Use quick 30-second, 1-minute, and 5-minute selections.
 - Export clips without re-encoding when the source permits it.
+- Watch completed clips directly in the web application.
 - Download completed clips through the dashboard.
 - Store exported clips separately under `/data/clips`.
 

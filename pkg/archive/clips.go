@@ -136,6 +136,14 @@ func (s *Service) Clips(ctx context.Context, cameraID string) ([]Clip, error) {
 	return a, rows.Err()
 }
 func (s *Service) ServeClip(w http.ResponseWriter, r *http.Request, id string) {
+	s.serveClip(w, r, id, true)
+}
+
+func (s *Service) StreamClip(w http.ResponseWriter, r *http.Request, id string) {
+	s.serveClip(w, r, id, false)
+}
+
+func (s *Service) serveClip(w http.ResponseWriter, r *http.Request, id string, download bool) {
 	var rel, name, status string
 	e := s.db.QueryRow(r.Context(), `SELECT relative_path,name,status FROM clips WHERE id=$1`, id).Scan(&rel, &name, &status)
 	if e != nil || status != "complete" {
@@ -156,7 +164,11 @@ func (s *Service) ServeClip(w http.ResponseWriter, r *http.Request, id string) {
 	defer f.Close()
 	info, _ := f.Stat()
 	w.Header().Set("Content-Type", "video/mp4")
-	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", clipSlug(name)+".mp4"))
+	disposition := "inline"
+	if download {
+		disposition = "attachment"
+	}
+	w.Header().Set("Content-Disposition", fmt.Sprintf("%s; filename=%q", disposition, clipSlug(name)+".mp4"))
 	http.ServeContent(w, r, filepath.Base(p), info.ModTime(), f)
 }
 func (s *Service) DeleteClip(ctx context.Context, id string) error {

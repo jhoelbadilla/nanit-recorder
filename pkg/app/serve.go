@@ -72,9 +72,7 @@ func static(contentType, body string) http.HandlerFunc {
 }
 
 func liveResilientDashboardJS() string {
-	old := `let h=new Hls({liveSyncDurationCount:2});h.loadSource(url);h.attachMedia(video);`
-	new := `let h=new Hls({liveSyncDurationCount:1,liveMaxLatencyDurationCount:3,maxLiveSyncPlaybackRate:1.5,highBufferWatchdogPeriod:2,nudgeOffset:.2});h.on(Hls.Events.ERROR,(_,data)=>{if(!data.fatal)return;if(data.type===Hls.ErrorTypes.NETWORK_ERROR)h.startLoad(-1);else if(data.type===Hls.ErrorTypes.MEDIA_ERROR)h.recoverMediaError()});h.on(Hls.Events.LEVEL_UPDATED,()=>{if(which==="live"&&h.liveSyncPosition&&video.currentTime<h.liveSyncPosition-8)video.currentTime=h.liveSyncPosition});h.loadSource(url);h.attachMedia(video);`
-	return strings.Replace(dashboardJS, old, new, 1)
+	return dashboardJS
 }
 
 func layoutFixedDashboardCSS() string {
