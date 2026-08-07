@@ -231,6 +231,36 @@ Do not use `docker pull home-assistant-nanit:local`; it is a local image tag.
 After code updates, pull the repository and rebuild the tag before redeploying
 the Portainer stack.
 
+### One-command updates
+
+The repository includes [`scripts/update-deployment.sh`](scripts/update-deployment.sh),
+which fetches and fast-forwards `main`, rebuilds the local application image,
+triggers a Portainer redeployment, and waits for the replacement container to
+become healthy.
+
+Enable the stack webhook in Portainer under **Stacks → nanit-archive →
+Webhooks**, then store the generated URL on the Docker server:
+
+```bash
+sudo install -m 600 /dev/null /etc/nanit-recorder-portainer-webhook
+sudo nano /etc/nanit-recorder-portainer-webhook
+```
+
+Paste only the Portainer webhook URL into that file. Treat the URL as a secret:
+anyone who has it can trigger a stack redeployment.
+
+Run future updates with:
+
+```bash
+cd /opt/nanit-recorder
+sudo ./scripts/update-deployment.sh
+```
+
+The updater refuses non-fast-forward Git changes, dirty tracked files, an
+unexpected branch, Docker build failures, and containers that do not use the
+new image. Run `./scripts/update-deployment.sh --help` for optional settings and
+direct Docker Compose mode.
+
 ## Configuration
 
 | Variable | Default | Purpose |
