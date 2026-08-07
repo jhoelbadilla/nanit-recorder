@@ -1,10 +1,12 @@
 package app
 
 import (
+	"context"
 	"fmt"
 	"strings"
 	"time"
 
+	"github.com/indiefan/home_assistant_nanit/pkg/archive"
 	"github.com/indiefan/home_assistant_nanit/pkg/baby"
 	"github.com/indiefan/home_assistant_nanit/pkg/client"
 	"github.com/indiefan/home_assistant_nanit/pkg/message"
@@ -21,10 +23,11 @@ type App struct {
 	BabyStateManager *baby.StateManager
 	RestClient       *client.NanitClient
 	MQTTConnection   *mqtt.Connection
+	Archive          *archive.Service
 }
 
 // NewApp - constructor
-func NewApp(opts Opts) *App {
+func NewApp(opts Opts) (*App, error) {
 	sessionStore := session.InitSessionStore(opts.SessionFile)
 
 	instance := &App{
@@ -38,12 +41,19 @@ func NewApp(opts Opts) *App {
 			SessionStore: sessionStore,
 		},
 	}
+	if opts.Archive != nil {
+		archiveService, err := archive.Open(context.Background(), *opts.Archive)
+		if err != nil {
+			return nil, err
+		}
+		instance.Archive = archiveService
+	}
 
 	if opts.MQTT != nil {
 		instance.MQTTConnection = mqtt.NewConnection(*opts.MQTT)
 	}
 
-	return instance
+	return instance, nil
 }
 
 // Run - application main loop
@@ -53,6 +63,13 @@ func (app *App) Run(ctx utils.GracefulContext) {
 
 	// Fetches babies info if they are not present in session
 	app.RestClient.EnsureBabies()
+	if app.Archive != nil {
+		for _, b := range app.SessionStore.Session.Babies {
+			if c, err := app.Archive.EnsureCamera(context.Background(), b.UID, b.Name); err == nil {
+				app.Archive.StartRecorder(c)
+			}
+		}
+	}
 
 	// RTMP
 	if app.Opts.RTMP != nil {
@@ -76,7 +93,7 @@ func (app *App) Run(ctx utils.GracefulContext) {
 
 	// Start serving content over HTTP
 	if app.Opts.HTTPEnabled {
-		go serve(app.SessionStore.Session.Babies, app.Opts.DataDirectories)
+		go serve(app.SessionStore.Session.Babies, app.Opts.DataDirectories, app.Archive, app.Opts.HTTPUsername, app.Opts.HTTPPassword)
 	}
 
 	<-ctx.Done()

@@ -67,6 +67,19 @@ func EnvVarSeconds(varName string, defaultValue time.Duration) time.Duration {
 	return value
 }
 
+// EnvVarInt retrieves a bounded integer-like configuration value.
+func EnvVarInt(varName string, defaultValue int) int {
+	valueStr, found := os.LookupEnv(varName)
+	if !found || valueStr == "" {
+		return defaultValue
+	}
+	value, err := strconv.Atoi(valueStr)
+	if err != nil {
+		log.Fatal().Msgf("Unexpected integer value %v for environment variable %v", valueStr, varName)
+	}
+	return value
+}
+
 // LoadDotEnvFile - Loads environment variables from .env file in the current working directory (if found)
 func LoadDotEnvFile() {
 	absFilepath, filePathErr := filepath.Abs(".env")

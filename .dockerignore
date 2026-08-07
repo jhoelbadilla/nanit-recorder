@@ -1,6 +1,10 @@
 *
-!./cmd
-!./pkg
-!./scripts
-!./go.mod
-!./go.sum
+!cmd/
+!cmd/**
+!pkg/
+!pkg/**
+!scripts/
+!scripts/**
+!go.mod
+!go.sum
+!Dockerfile

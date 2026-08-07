@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/rs/zerolog/log"
 	"github.com/indiefan/home_assistant_nanit/pkg/baby"
+	"github.com/rs/zerolog/log"
 )
 
 // Revision - marks the version of the structure of a session file. Only files with equal revision will be loaded
@@ -74,7 +74,7 @@ func (store *Store) Save() {
 
 	log.Trace().Str("filename", store.Filename).Msg("Storing app session to the file")
 
-	f, err := os.OpenFile(store.Filename, os.O_RDWR|os.O_CREATE, 0644)
+	f, err := os.OpenFile(store.Filename, os.O_RDWR|os.O_CREATE, 0600)
 	if err != nil {
 		log.Fatal().Str("filename", store.Filename).Err(err).Msg("Unable to open app session file for writing")
 	}

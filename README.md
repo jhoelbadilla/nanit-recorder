@@ -2,6 +2,15 @@
 
 This is a fork of a no-longer-maintained project (https://gitlab.com/adam.stanek/nanit) with added support for Nanit's (now required) 2FA authentication.
 
+## Standalone web archive roadmap
+
+The proposed live-view, daily history, clipping, favorites, and automatic-retention
+architecture is documented in [docs/web-application-architecture.md](docs/web-application-architecture.md).
+The repository now includes an app-plus-PostgreSQL [compose.yaml](compose.yaml);
+see [docs/docker-compose.md](docs/docker-compose.md) for setup. The archive features
+are implemented in the Compose deployment. The architecture document remains the
+reference for operational constraints and future hardening.
+
 # Installation (Docker)
 
 ## Pull the Docker Image

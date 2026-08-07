@@ -1,0 +1,83 @@
+name: nanit-archive
+
+services:
+  app:
+    build:
+      context: .
+    image: home-assistant-nanit:local
+    init: true
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NANIT_EMAIL: ${NANIT_EMAIL:-}
+      NANIT_PASSWORD: ${NANIT_PASSWORD:-}
+      NANIT_REFRESH_TOKEN: ${NANIT_REFRESH_TOKEN:-}
+      NANIT_SESSION_FILE: /data/session.json
+      NANIT_DATA_DIR: /data
+      NANIT_LOG_LEVEL: ${NANIT_LOG_LEVEL:-info}
+      NANIT_HTTP_ENABLED: "true"
+
+      NANIT_ARCHIVE_ENABLED: "true"
+      APP_USERNAME: ${APP_USERNAME:?Set APP_USERNAME}
+      APP_PASSWORD: ${APP_PASSWORD:?Set APP_PASSWORD}
+      NANIT_RTMP_ENABLED: "true"
+      NANIT_RTMP_ADDR: ${NANIT_RTMP_ADDR:?Set NANIT_RTMP_ADDR to this Docker host's LAN IP and port 1935}
+      NANIT_MQTT_ENABLED: ${NANIT_MQTT_ENABLED:-false}
+      NANIT_MQTT_BROKER_URL: ${NANIT_MQTT_BROKER_URL:-}
+      NANIT_MQTT_CLIENT_ID: ${NANIT_MQTT_CLIENT_ID:-nanit}
+      NANIT_MQTT_USERNAME: ${NANIT_MQTT_USERNAME:-}
+      NANIT_MQTT_PASSWORD: ${NANIT_MQTT_PASSWORD:-}
+      NANIT_MQTT_PREFIX: ${NANIT_MQTT_PREFIX:-nanit}
+      DATABASE_HOST: db
+      DATABASE_PORT: "5432"
+      DATABASE_NAME: ${POSTGRES_DB:-nanit}
+      DATABASE_USER: ${POSTGRES_USER:-nanit}
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      APP_TIME_ZONE: ${APP_TIME_ZONE:-UTC}
+      RECORDING_ENABLED: ${RECORDING_ENABLED:-true}
+      RECORDING_RETENTION_DAYS: ${RECORDING_RETENTION_DAYS:-30}
+      RECORDING_SEGMENT_SECONDS: ${RECORDING_SEGMENT_SECONDS:-4}
+      RECORDING_PURGE_ENABLED: ${RECORDING_PURGE_ENABLED:-true}
+    ports:
+      - "${WEB_BIND_ADDRESS:-0.0.0.0}:${WEB_PORT:-8080}:8080"
+      - "${RTMP_BIND_ADDRESS:-0.0.0.0}:1935:1935"
+    volumes:
+      - ./data:/data
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-nanit}
+      POSTGRES_USER: ${POSTGRES_USER:-nanit}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  postgres-data:

@@ -53,7 +53,9 @@ func requestLocalStreaming(babyUID string, targetURL string, streamingStatus cli
 			if err.Error() == "Forbidden: Number of Mobile App connections above limit, declining connection" {
 				log.Warn().Err(err).Msg("Too many app connections, waiting for local connection to become available...")
 				stateManager.Update(babyUID, *baby.NewState().SetStreamRequestState(baby.StreamRequestState_RequestFailed))
-				time.Sleep(300 * time.Second)
+				// Camera-side slots can linger briefly after a client disappears.
+				// Retry soon enough to self-heal without hammering the camera.
+				time.Sleep(30 * time.Second)
 				continue
 			} else if err.Error() != "Request timeout" {
 				if stateManager.GetBabyState(babyUID).GetStreamState() == baby.StreamState_Alive {

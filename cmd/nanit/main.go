@@ -1,15 +1,19 @@
 package main
 
 import (
+	"fmt"
+	"net/url"
 	"os"
 	"os/signal"
 	"regexp"
+	"syscall"
 	"time"
 
-	"github.com/rs/zerolog/log"
 	"github.com/indiefan/home_assistant_nanit/pkg/app"
+	"github.com/indiefan/home_assistant_nanit/pkg/archive"
 	"github.com/indiefan/home_assistant_nanit/pkg/mqtt"
 	"github.com/indiefan/home_assistant_nanit/pkg/utils"
+	"github.com/rs/zerolog/log"
 )
 
 func main() {
@@ -26,7 +30,9 @@ func main() {
 		},
 		SessionFile:     utils.EnvVarStr("NANIT_SESSION_FILE", "/data/session.json"),
 		DataDirectories: ensureDataDirectories(),
-		HTTPEnabled:     false,
+		HTTPEnabled:     utils.EnvVarBool("NANIT_HTTP_ENABLED", false),
+		HTTPUsername:    utils.EnvVarStr("APP_USERNAME", ""),
+		HTTPPassword:    utils.EnvVarStr("APP_PASSWORD", ""),
 		EventPolling: app.EventPollingOpts{
 			// Event message polling disabled by default
 			Enabled: utils.EnvVarBool("NANIT_EVENTS_POLLING", false),
@@ -63,11 +69,22 @@ func main() {
 	if opts.EventPolling.Enabled {
 		log.Info().Msgf("Event polling enabled with an interval of %v", opts.EventPolling.PollingInterval)
 	}
+	if utils.EnvVarBool("NANIT_ARCHIVE_ENABLED", false) {
+		dbURL := &url.URL{Scheme: "postgres", User: url.UserPassword(utils.EnvVarReqStr("DATABASE_USER"), utils.EnvVarReqStr("DATABASE_PASSWORD")), Host: fmt.Sprintf("%s:%s", utils.EnvVarReqStr("DATABASE_HOST"), utils.EnvVarStr("DATABASE_PORT", "5432")), Path: utils.EnvVarStr("DATABASE_NAME", "nanit")}
+		dbURL.RawQuery = "sslmode=disable"
+		segment := utils.EnvVarInt("RECORDING_SEGMENT_SECONDS", 4)
+		opts.Archive = &archive.Config{DatabaseURL: dbURL.String(), RecordingsDir: opts.DataDirectories.RecordingsDir, ClipsDir: opts.DataDirectories.ClipsDir, TimeZone: utils.EnvVarStr("APP_TIME_ZONE", "UTC"), RecordingEnabled: utils.EnvVarBool("RECORDING_ENABLED", true), SegmentSeconds: segment, RetentionDays: utils.EnvVarInt("RECORDING_RETENTION_DAYS", 30), PurgeEnabled: utils.EnvVarBool("RECORDING_PURGE_ENABLED", true)}
+	}
 
 	interrupt := make(chan os.Signal, 1)
-	signal.Notify(interrupt, os.Interrupt)
+	// Docker stops containers with SIGTERM. Handle it like Ctrl+C so the
+	// websocket cleanup can tell the camera to release its streaming slot.
+	signal.Notify(interrupt, os.Interrupt, syscall.SIGTERM)
 
-	instance := app.NewApp(opts)
+	instance, err := app.NewApp(opts)
+	if err != nil {
+		log.Fatal().Err(err).Msg("Unable to start archive service")
+	}
 
 	runner := utils.RunWithGracefulCancel(instance.Run)
 

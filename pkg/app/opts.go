@@ -1,6 +1,7 @@
 package app
 
 import (
+	"github.com/indiefan/home_assistant_nanit/pkg/archive"
 	"github.com/indiefan/home_assistant_nanit/pkg/mqtt"
 	"time"
 )
@@ -14,6 +15,9 @@ type Opts struct {
 	MQTT             *mqtt.Opts
 	RTMP             *RTMPOpts
 	EventPolling     EventPollingOpts
+	Archive          *archive.Config
+	HTTPUsername     string
+	HTTPPassword     string
 }
 
 // NanitCredentials - user credentials for Nanit account
@@ -25,9 +29,12 @@ type NanitCredentials struct {
 
 // DataDirectories - dictionary of dir paths
 type DataDirectories struct {
-	BaseDir  string
-	VideoDir string
-	LogDir   string
+	BaseDir       string
+	VideoDir      string
+	RecordingsDir string
+	ClipsDir      string
+	LiveDir       string
+	LogDir        string
 }
 
 // RTMPOpts - options for RTMP streaming

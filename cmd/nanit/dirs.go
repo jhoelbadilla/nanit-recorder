@@ -4,9 +4,9 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/rs/zerolog/log"
 	"github.com/indiefan/home_assistant_nanit/pkg/app"
 	"github.com/indiefan/home_assistant_nanit/pkg/utils"
+	"github.com/rs/zerolog/log"
 )
 
 func ensureDataDirectories() app.DataDirectories {
@@ -27,7 +27,7 @@ func ensureDataDirectories() app.DataDirectories {
 	}
 
 	// Create data dir skeleton
-	for _, subdirName := range []string{"video", "log"} {
+	for _, subdirName := range []string{"video", "recordings", "clips", "live", "log"} {
 		absSubdir := filepath.Join(absDataDir, subdirName)
 
 		if _, err := os.Stat(absSubdir); os.IsNotExist(err) {
@@ -41,8 +41,11 @@ func ensureDataDirectories() app.DataDirectories {
 	}
 
 	return app.DataDirectories{
-		BaseDir:  absDataDir,
-		VideoDir: filepath.Join(absDataDir, "video"),
-		LogDir:   filepath.Join(absDataDir, "log"),
+		BaseDir:       absDataDir,
+		VideoDir:      filepath.Join(absDataDir, "video"),
+		RecordingsDir: filepath.Join(absDataDir, "recordings"),
+		ClipsDir:      filepath.Join(absDataDir, "clips"),
+		LiveDir:       filepath.Join(absDataDir, "live"),
+		LogDir:        filepath.Join(absDataDir, "log"),
 	}
 }
