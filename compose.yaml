@@ -41,7 +41,7 @@ services:
       RECORDING_SEGMENT_SECONDS: ${RECORDING_SEGMENT_SECONDS:-4}
       RECORDING_PURGE_ENABLED: ${RECORDING_PURGE_ENABLED:-true}
     ports:
-      - "${WEB_BIND_ADDRESS:-0.0.0.0}:${WEB_PORT:-8080}:8080"
+      - "${WEB_BIND_ADDRESS:-0.0.0.0}:${WEB_PORT:-18473}:8080"
       - "${RTMP_BIND_ADDRESS:-0.0.0.0}:1935:1935"
     volumes:
       - ./data:/data

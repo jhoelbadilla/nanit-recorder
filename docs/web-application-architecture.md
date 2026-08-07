@@ -23,7 +23,7 @@ data directories are intentionally ready for those phases.
 ```mermaid
 flowchart LR
     C[Nanit camera] -->|push RTMP :1935| A
-    B[Browser] -->|HTTP :8080| A
+    B[Browser] -->|HTTP :18473 externally| A
 
     subgraph AC[app container]
         A[Go application]

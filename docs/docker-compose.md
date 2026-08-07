@@ -46,8 +46,8 @@ checks only.
    docker compose logs -f app
    ```
 
-The dashboard is at `http://<docker-host>:8080` and will prompt for the configured
-basic-auth credentials. The mirrored RTMP feed remains at
+The dashboard is at `http://<docker-host>:18473` and uses the configured web login.
+The mirrored RTMP feed remains at
 `rtmp://<docker-host>:1935/local/<baby_uid>`.
 
 ## Operations
