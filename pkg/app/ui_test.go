@@ -37,3 +37,20 @@ func TestCompletedClipsHaveInlinePlayback(t *testing.T) {
 		t.Error("completed clips must render an in-app video player")
 	}
 }
+
+func TestDashboardShowsAvailabilityInsteadOfStaleVideo(t *testing.T) {
+	for _, value := range []string{
+		`id="live-offline"`,
+		`Camera is offline`,
+		`id="recording-gap"`,
+		`No data at this time`,
+		`id="recording-availability"`,
+		`/live-status`,
+		`wallToMedia`,
+		`wallDuration`,
+	} {
+		if !strings.Contains(dashboardHTML+dashboardJS, value) {
+			t.Errorf("dashboard is missing availability behavior %q", value)
+		}
+	}
+}

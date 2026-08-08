@@ -224,7 +224,11 @@ func (s *Service) Days(ctx context.Context, cameraID string) ([]Day, error) {
 	return a, rows.Err()
 }
 func (s *Service) Timeline(ctx context.Context, cameraID, date string) (Timeline, error) {
-	t := Timeline{Date: date, TimeZone: s.loc.String()}
+	dayStart, err := time.ParseInLocation("2006-01-02", date, s.loc)
+	if err != nil {
+		return Timeline{}, errors.New("date must be YYYY-MM-DD")
+	}
+	t := Timeline{Date: date, TimeZone: s.loc.String(), DayStart: dayStart, DayEnd: dayStart.AddDate(0, 0, 1)}
 	rows, e := s.db.Query(ctx, `SELECT m.id,m.started_at,m.duration_seconds FROM media_segments m JOIN recording_days d ON d.id=m.day_id WHERE d.camera_id=$1 AND d.local_date=$2 ORDER BY m.started_at`, cameraID, date)
 	if e != nil {
 		return t, e
@@ -238,6 +242,22 @@ func (s *Service) Timeline(ctx context.Context, cameraID, date string) (Timeline
 		t.Segments = append(t.Segments, x)
 	}
 	return t, rows.Err()
+}
+
+func (s *Service) LiveStatus(ctx context.Context, cameraID string) (LiveStatus, error) {
+	// Ensure unknown camera IDs do not look like an offline known camera.
+	if _, err := s.camera(ctx, cameraID); err != nil {
+		return LiveStatus{}, err
+	}
+	var lastSeen *time.Time
+	err := s.db.QueryRow(ctx, `SELECT max(m.started_at + m.duration_seconds * interval '1 second') FROM media_segments m JOIN recording_days d ON d.id=m.day_id WHERE d.camera_id=$1`, cameraID).Scan(&lastSeen)
+	if err != nil {
+		return LiveStatus{}, err
+	}
+	// A segment is indexed after it closes, so allow several segment lengths for
+	// normal indexing and network delay before declaring the camera offline.
+	freshness := time.Duration(max(4*s.cfg.SegmentSeconds, 15)) * time.Second
+	return LiveStatus{Online: lastSeen != nil && lastSeen.After(time.Now().UTC().Add(-freshness)), LastSeenAt: lastSeen}, nil
 }
 func (s *Service) SetFavorite(ctx context.Context, cameraID, date string, f bool) error {
 	tag, e := s.db.Exec(ctx, `UPDATE recording_days SET favorite=$3,updated_at=now() WHERE camera_id=$1 AND local_date=$2`, cameraID, date, f)

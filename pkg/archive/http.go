@@ -96,6 +96,11 @@ func (s *Service) API(w http.ResponseWriter, r *http.Request) {
 	}
 	if len(p) >= 2 && p[0] == "cameras" {
 		cid := p[1]
+		if len(p) == 3 && p[2] == "live-status" && r.Method == "GET" {
+			x, e := s.LiveStatus(ctx, cid)
+			respond(w, e, x)
+			return
+		}
 		if len(p) == 3 && p[2] == "days" && r.Method == "GET" {
 			x, e := s.Days(ctx, cid)
 			respond(w, e, x)
@@ -159,6 +164,15 @@ func (s *Service) playlist(w http.ResponseWriter, r *http.Request, cameraID, dat
 	var q string
 	var args []any
 	if live {
+		status, e := s.LiveStatus(r.Context(), cameraID)
+		if e != nil {
+			respond(w, e, nil)
+			return
+		}
+		if !status.Online {
+			http.Error(w, "camera is offline", http.StatusServiceUnavailable)
+			return
+		}
 		q = `SELECT m.id,m.session_id,m.started_at,m.duration_seconds FROM media_segments m JOIN recording_days d ON d.id=m.day_id WHERE d.camera_id=$1 ORDER BY m.started_at DESC LIMIT 6`
 		args = []any{cameraID}
 	} else {

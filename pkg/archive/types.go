@@ -25,7 +25,17 @@ type TimelineSegment struct {
 type Timeline struct {
 	Date     string            `json:"date"`
 	TimeZone string            `json:"timeZone"`
+	DayStart time.Time         `json:"dayStart"`
+	DayEnd   time.Time         `json:"dayEnd"`
 	Segments []TimelineSegment `json:"segments"`
+}
+
+// LiveStatus reports whether the recorder has received a recent segment. It
+// deliberately represents the local archive's view of the stream: an older
+// segment is useful history, but is never treated as a live picture.
+type LiveStatus struct {
+	Online     bool       `json:"online"`
+	LastSeenAt *time.Time `json:"lastSeenAt,omitempty"`
 }
 
 type Clip struct {
