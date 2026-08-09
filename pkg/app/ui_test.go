@@ -48,8 +48,10 @@ func TestDashboardShowsAvailabilityInsteadOfStaleVideo(t *testing.T) {
 		`/live-status`,
 		`wallToMedia`,
 		`wallDuration`,
+		`firstRecordedSecond`,
+		`pointer-events:none`,
 	} {
-		if !strings.Contains(dashboardHTML+dashboardJS, value) {
+		if !strings.Contains(dashboardHTML+dashboardCSS+dashboardJS, value) {
 			t.Errorf("dashboard is missing availability behavior %q", value)
 		}
 	}
