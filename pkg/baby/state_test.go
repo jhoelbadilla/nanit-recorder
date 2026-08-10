@@ -3,8 +3,8 @@ package baby_test
 import (
 	"testing"
 
-	"github.com/stretchr/testify/assert"
 	"github.com/indiefan/home_assistant_nanit/pkg/baby"
+	"github.com/stretchr/testify/assert"
 )
 
 func TestStateAsMap(t *testing.T) {
@@ -49,4 +49,10 @@ func TestStateMergeDifferent(t *testing.T) {
 	assert.Equal(t, 11.0, s3.GetTemperature())
 	assert.Equal(t, 20.0, s3.GetHumidity())
 	assert.Equal(t, baby.StreamState_Alive, s3.GetStreamState())
+}
+
+func TestGetIsWebsocketAliveDoesNotDependOnStreamState(t *testing.T) {
+	s := baby.NewState().SetWebsocketAlive(true)
+	assert.True(t, s.GetIsWebsocketAlive())
+	assert.False(t, (&baby.State{}).GetIsWebsocketAlive())
 }

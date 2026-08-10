@@ -206,7 +206,7 @@ func (app *App) runWebsocket(babyUID string, conn *client.WebsocketConnection, c
 	// Local streaming
 	if app.Opts.RTMP != nil {
 		initializeLocalStreaming := func() {
-			requestLocalStreaming(babyUID, app.getLocalStreamURL(babyUID), client.Streaming_STARTED, conn, app.BabyStateManager)
+			requestLocalStreaming(babyUID, app.getLocalStreamURL(babyUID), client.Streaming_STARTED, conn, app.BabyStateManager, childCtx.Done())
 		}
 
 		// Watch for stream liveness change
@@ -227,7 +227,7 @@ func (app *App) runWebsocket(babyUID string, conn *client.WebsocketConnection, c
 			// Stop local streaming
 			state := app.BabyStateManager.GetBabyState(babyUID)
 			if state.GetIsWebsocketAlive() && state.GetStreamState() == baby.StreamState_Alive {
-				requestLocalStreaming(babyUID, app.getLocalStreamURL(babyUID), client.Streaming_STOPPED, conn, app.BabyStateManager)
+				requestLocalStreaming(babyUID, app.getLocalStreamURL(babyUID), client.Streaming_STOPPED, conn, app.BabyStateManager, nil)
 			}
 		}
 

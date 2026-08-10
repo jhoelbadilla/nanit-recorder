@@ -27,8 +27,14 @@ func processSensorData(babyUID string, sensorData []*client.SensorData, stateMan
 	stateManager.Update(babyUID, stateUpdate)
 }
 
-func requestLocalStreaming(babyUID string, targetURL string, streamingStatus client.Streaming_Status, conn *client.WebsocketConnection, stateManager *baby.StateManager) {
+func requestLocalStreaming(babyUID string, targetURL string, streamingStatus client.Streaming_Status, conn *client.WebsocketConnection, stateManager *baby.StateManager, done <-chan struct{}) {
 	for {
+		select {
+		case <-done:
+			return
+		default:
+		}
+
 		switch streamingStatus {
 		case client.Streaming_STARTED:
 			log.Info().Str("target", targetURL).Msg("Requesting local streaming")
@@ -50,37 +56,81 @@ func requestLocalStreaming(babyUID string, targetURL string, streamingStatus cli
 		_, err := awaitResponse(30 * time.Second)
 
 		if err != nil {
+			if streamingStatus != client.Streaming_STARTED {
+				log.Warn().Err(err).Msg("Local streaming command failed")
+				return
+			}
+
 			if err.Error() == "Forbidden: Number of Mobile App connections above limit, declining connection" {
 				log.Warn().Err(err).Msg("Too many app connections, waiting for local connection to become available...")
-				stateManager.Update(babyUID, *baby.NewState().SetStreamRequestState(baby.StreamRequestState_RequestFailed))
-				// Camera-side slots can linger briefly after a client disappears.
-				// Retry soon enough to self-heal without hammering the camera.
-				time.Sleep(30 * time.Second)
-				continue
 			} else if err.Error() != "Request timeout" {
 				if stateManager.GetBabyState(babyUID).GetStreamState() == baby.StreamState_Alive {
 					log.Info().Err(err).Msg("Failed to request local streaming, but stream seems to be alive from previous run")
+					return
 				} else if stateManager.GetBabyState(babyUID).GetStreamState() == baby.StreamState_Unhealthy {
 					log.Error().Err(err).Msg("Failed to request local streaming and stream seems to be dead")
-					stateManager.Update(babyUID, *baby.NewState().SetStreamRequestState(baby.StreamRequestState_RequestFailed))
 				} else {
-					log.Warn().Err(err).Msg("Failed to request local streaming, awaiting stream health check")
-					stateManager.Update(babyUID, *baby.NewState().SetStreamRequestState(baby.StreamRequestState_RequestFailed))
+					log.Warn().Err(err).Msg("Failed to request local streaming; camera may be offline")
 				}
-
-				return
 			}
 
+			stateManager.Update(babyUID, *baby.NewState().SetStreamRequestState(baby.StreamRequestState_RequestFailed))
 			if !stateManager.GetBabyState(babyUID).GetIsWebsocketAlive() {
 				return
 			}
-
-			log.Warn().Msg("Streaming request timeout, trying again")
+			log.Warn().Msg("Streaming request did not succeed; retrying while the camera is unavailable")
+			if !waitForRetry(done, 30*time.Second) {
+				return
+			}
 
 		} else {
 			log.Info().Msg("Local streaming successfully requested")
 			stateManager.Update(babyUID, *baby.NewState().SetStreamRequestState(baby.StreamRequestState_Requested))
-			return
+			if streamingStatus != client.Streaming_STARTED {
+				return
+			}
+
+			// Nanit can acknowledge the request while a powered-off camera is not
+			// publishing yet. Do not consider that a successful recovery until the
+			// local RTMP server has observed a publisher.
+			if waitForPublisher(babyUID, stateManager, done, 45*time.Second) {
+				return
+			}
+			if !stateManager.GetBabyState(babyUID).GetIsWebsocketAlive() {
+				return
+			}
+			log.Warn().Msg("Streaming was acknowledged but no publisher arrived; requesting it again")
+			stateManager.Update(babyUID, *baby.NewState().SetStreamRequestState(baby.StreamRequestState_RequestFailed))
+		}
+	}
+}
+
+func waitForRetry(done <-chan struct{}, delay time.Duration) bool {
+	timer := time.NewTimer(delay)
+	defer timer.Stop()
+	select {
+	case <-done:
+		return false
+	case <-timer.C:
+		return true
+	}
+}
+
+func waitForPublisher(babyUID string, stateManager *baby.StateManager, done <-chan struct{}, timeout time.Duration) bool {
+	ticker := time.NewTicker(2 * time.Second)
+	defer ticker.Stop()
+	timer := time.NewTimer(timeout)
+	defer timer.Stop()
+	for {
+		if stateManager.GetBabyState(babyUID).GetStreamState() == baby.StreamState_Alive {
+			return true
+		}
+		select {
+		case <-done:
+			return false
+		case <-ticker.C:
+		case <-timer.C:
+			return false
 		}
 	}
 }
